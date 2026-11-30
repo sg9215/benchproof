@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/banner.png" alt="benchproof" width="880">
+</p>
+
 # benchproof
 
 **The honest benchmark harness for AI coding agents.** Before any
@@ -7,6 +11,12 @@ makes the agent prove it: it first verifies that old and new code produce
 methods**, and emits an evidence-backed verdict with a claim template the
 agent may copy verbatim. No verified equivalence and no confidence
 interval, no claim.
+
+[![CI](https://github.com/sg9215/benchproof/actions/workflows/ci.yml/badge.svg)](https://github.com/sg9215/benchproof/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue)](https://www.python.org)
+[![Dependencies](https://img.shields.io/badge/dependencies-zero-success)](#features)
+[![Verdicts](https://img.shields.io/badge/verdicts-7-red)](scripts/benchproof.py)
 
 ```
 benchproof compare --baseline-module pkg.old --baseline-function work \

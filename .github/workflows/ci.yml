@@ -1,0 +1,69 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    # ubuntu-24.04 keeps the full Python 3.9-3.13 range this skill supports
+    # (ubuntu-latest resolves to a newer image without 3.9 builds).
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        python-version: ["3.9", "3.10", "3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Unit tests (stats, verdicts, validation, escaping)
+        run: python tests/test_unit.py
+      - name: Integration tests (end-to-end on the examples)
+        run: python tests/test_integration.py
+      - name: Adversarial test suite (17 categories)
+        run: python tests/test_adversarial.py
+      - name: Engine selftest
+        run: python scripts/benchproof.py selftest
+      - name: Example gate - real optimization must verdict FASTER
+        run: |
+          python scripts/benchproof.py compare \
+            --baseline-module examples.total_baseline \
+            --baseline-function total \
+            --candidate-module examples.total_optimized \
+            --candidate-function total \
+            --args-json '[100000]' \
+            --runs 10 --warmup 1 \
+            --gate faster --min-speedup 1.5 \
+            --format text | tee /tmp/perf.txt
+          grep -q "verdict: FASTER" /tmp/perf.txt
+      - name: Example gate - broken optimization must be caught
+        run: |
+          set +e
+          python scripts/benchproof.py compare \
+            --baseline-module examples.total_baseline \
+            --baseline-function total \
+            --candidate-module examples.total_broken \
+            --candidate-function total \
+            --args-json '[100000]' \
+            --runs 5 --warmup 0 \
+            --format text > /tmp/broken.txt
+          code=$?
+          set -e
+          test "$code" -eq 1
+          grep -q "EQUIVALENCE FAILED" /tmp/broken.txt
+      - name: Example gate - hanging target must be killed in time
+        run: |
+          start=$(date +%s)
+          set +e
+          python scripts/benchproof.py run \
+            --module examples.spin_forever --function spin \
+            --runs 3 --warmup 0 --timeout 0.5 > /tmp/spin.txt
+          code=$?
+          set -e
+          end=$(date +%s)
+          test "$code" -eq 1
+          test $((end - start)) -lt 20
+          grep -qi "timeout" /tmp/spin.txt
